@@ -1,10 +1,17 @@
+#![feature(allocator_api)]
+
 use wasm_bindgen::prelude::*;
+
+use bumpalo::Bump;
 
 #[wasm_bindgen]
 pub fn bump_allocation(corpus: &str, iterations: usize) -> usize {
-    use bumpalo::{collections::Vec, Bump};
+    let capacity = (std::mem::size_of::<&str>() * corpus.len() * iterations * 5)
+        + (std::mem::size_of::<Vec<&str>>() * iterations)
+        + std::mem::size_of::<Vec<Vec<&str>>>();
 
-    let bump = Bump::new();
+    let bump = Bump::with_capacity(capacity);
+
     let mut data = Vec::new_in(&bump);
     for _ in 0..iterations {
         let mut new_data = Vec::new_in(&bump);
@@ -13,6 +20,5 @@ pub fn bump_allocation(corpus: &str, iterations: usize) -> usize {
         }
         data.push(new_data);
     }
-
     data.len()
 }
